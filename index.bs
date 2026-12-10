@@ -135,7 +135,7 @@ When the user selects an email address |email| from the user agent's autofill su
     8.  If |evtResult| is null, terminate these steps.
     9.  Let |evt| be |evtResult|[0].
     10. Let |keyPair| be |evtResult|[1].
-    11. Let |kbEvt| be the result of performing the [key-binding creation](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation) steps defined in [[!EVP-Protocol]] on |evt| using the private key component of |keyPair|, with |nonce| and the origin of the document.
+    11. Let |kbEvt| be the result of performing the [key-binding creation](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation) steps defined in [[!EVP-Protocol]] on |evt| using the private key component of |keyPair|, with |nonce| and the origin of the document. For an ML-DSA signature, apply [[#mldsa-signature-algorithms]].
     12. Let |state| be |form|'s EVP state.
     13. If |state| is not null and |state|'s `email` is case-insensitively equal to |email|:
         1.  Set |state|'s `token` to |kbEvt|.
@@ -174,6 +174,8 @@ Given an email address |email| and an issuer domain |issuer|, the user agent MUS
 
 ## <dfn>EVT Issuance</dfn> ## {#algo-issuance}
 
+For ML-DSA key material and signatures used in this algorithm, apply [[#mldsa-signature-algorithms]].
+
 Given an email address |email| and an issuer domain |issuer|, the user agent MUST perform the following steps to obtain an EVT:
 
 1.  Generate an ephemeral asymmetric key pair |keyPair| (using an algorithm supported by the issuer, as defined in the issuer's metadata, defaulting to Ed25519 if not specified).
@@ -205,11 +207,17 @@ Given an email address |email| and an issuer domain |issuer|, the user agent MUS
 11. If verification fails, return null.
 12. Return a tuple containing (|evt|, |keyPair|).
 
+## ML-DSA Signature Algorithms ## {#mldsa-signature-algorithms}
+
+The `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87` signature algorithm identifiers and their use with JSON Object Signing and Encryption (JOSE) are specified in [[!RFC9964]]. These identifiers distinguish the three ML-DSA parameter sets. When one of these algorithms is used for a request token, EVT, or KB-JWT, implementations MUST use the JSON Web Key (JWK) representation and JSON Web Signature (JWS) generation and verification defined in [[!RFC9964]].
+
+For these algorithms, public JWKs use the Algorithm Key Pair (`AKP`) key type defined in [[!RFC9964]]. The `kty` member is `"AKP"`, the `alg` member identifies the ML-DSA parameter set, and the `pub` member contains the base64url-encoded public key. The JWS `alg` header parameter MUST match the JWK's `alg` member. The `priv` member MUST NOT be included in a public JWK. This representation applies to both issuer public keys and the browser's ephemeral public key carried in an EVT's `cnf.jwk` claim.
+
 # Verifier Processing Model # {#verifier-processing}
 
 When a verifier receives a submitted form containing an email address |email| and a bound token |boundToken| (from the input field with `autocomplete="email-verification-token"`):
 
-1.  Perform the [token verification](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-token-verification) steps defined in [[!EVP-Protocol]] on |boundToken| for the verifier's origin and the expected nonce.
+1.  Perform the [token verification](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-token-verification) steps defined in [[!EVP-Protocol]] on |boundToken| for the verifier's origin and the expected nonce. For ML-DSA signatures, apply [[#mldsa-signature-algorithms]].
 2.  If the verification fails, fail verification.
 3.  Let |verifiedEmail| be the email address extracted from the verified token.
 4.  If |verifiedEmail| is not case-insensitively equal to |email|, fail verification.
@@ -260,6 +268,14 @@ Furthermore, the issuer MUST match the email domain (unless delegated explicitly
     "status": "RFC",
     "publisher": "IETF",
     "rfcNumber": "9682"
+  },
+  "RFC9964": {
+    "authors": [ "M. Prorock", "O. Steele" ],
+    "href": "https://www.rfc-editor.org/rfc/rfc9964.html",
+    "title": "ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)",
+    "status": "RFC",
+    "publisher": "IETF",
+    "rfcNumber": "9964"
   }
 }
 </pre>

@@ -6,7 +6,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/cg-draft" rel="stylesheet">
   <meta content="Bikeshed version d113b2e81, updated Tue Jun 9 14:57:55 2026 -0700" name="generator">
   <link href="https://github.com/WICG/email-verification" rel="canonical">
-  <meta content="98621b0f6a0f561d9af43da225a392bcee94a1d8" name="revision">
+  <meta content="aafb5744f573c87957434fdf9ca47bbb634bd261" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -720,7 +720,7 @@ c-[il] { color: #000000 } /* Literal.Number.Integer.Long */
   <div class="head">
    <h1 class="no-ref p-name" id="title">Email Verification API</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#CG-DRAFT">Draft Community Group Report</a>,
-    <time class="dt-updated" datetime="2026-06-26">26 June 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-09">9 December 2026</time></p>
    <div data-fill-with="spec-metadata">
     <dl>
      <dt>This version:
@@ -790,6 +790,7 @@ A human-readable <a href="http://www.w3.org/community/about/agreements/cla-deed/
       <li><a href="#form-submission"><span class="secno">3.2</span> <span class="content">Form Submission Integration</span></a>
       <li><a href="#algo-accounts-validation"><span class="secno">3.3</span> <span class="content"><span>Accounts Validation</span></span></a>
       <li><a href="#algo-issuance"><span class="secno">3.4</span> <span class="content"><span>EVT Issuance</span></span></a>
+      <li><a href="#mldsa-signature-algorithms"><span class="secno">3.5</span> <span class="content">ML-DSA Signature Algorithms</span></a>
      </ol>
     <li><a href="#verifier-processing"><span class="secno">4</span> <span class="content">Verifier Processing Model</span></a>
     <li>
@@ -954,7 +955,7 @@ Do you want to share a verified token for <code>user@email.example</code> with <
       <li data-md>
        <p>Let <var>keyPair</var> be <var>evtResult</var>[1].</p>
       <li data-md>
-       <p>Let <var>kbEvt</var> be the result of performing the <a href="https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation">key-binding creation</a> steps defined in <a data-link-type="biblio" href="#biblio-evp-protocol" title="Email Verification Protocol (EVP) Backend">[EVP-Protocol]</a> on <var>evt</var> using the private key component of <var>keyPair</var>, with <var>nonce</var> and the origin of the document.</p>
+       <p>Let <var>kbEvt</var> be the result of performing the <a href="https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation">key-binding creation</a> steps defined in <a data-link-type="biblio" href="#biblio-evp-protocol" title="Email Verification Protocol (EVP) Backend">[EVP-Protocol]</a> on <var>evt</var> using the private key component of <var>keyPair</var>, with <var>nonce</var> and the origin of the document. For an ML-DSA signature, apply <a href="#mldsa-signature-algorithms">§ 3.5 ML-DSA Signature Algorithms</a>.</p>
       <li data-md>
        <p>Let <var>state</var> be <var>form</var>’s EVP state.</p>
       <li data-md>
@@ -1020,6 +1021,7 @@ Do you want to share a verified token for <code>user@email.example</code> with <
      <p>Return false.</p>
    </ol>
    <h3 class="heading settled" data-level="3.4" id="algo-issuance"><span class="secno">3.4. </span><span class="content"><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="evt-issuance">EVT Issuance</dfn></span><a class="self-link" href="#algo-issuance"></a></h3>
+   <p>For ML-DSA key material and signatures used in this algorithm, apply <a href="#mldsa-signature-algorithms">§ 3.5 ML-DSA Signature Algorithms</a>.</p>
    <p>Given an email address <var>email</var> and an issuer domain <var>issuer</var>, the user agent MUST perform the following steps to obtain an EVT:</p>
    <ol>
     <li data-md>
@@ -1088,11 +1090,14 @@ Do you want to share a verified token for <code>user@email.example</code> with <
     <li data-md>
      <p>Return a tuple containing (<var>evt</var>, <var>keyPair</var>).</p>
    </ol>
+   <h3 class="heading settled" data-level="3.5" id="mldsa-signature-algorithms"><span class="secno">3.5. </span><span class="content">ML-DSA Signature Algorithms</span><a class="self-link" href="#mldsa-signature-algorithms"></a></h3>
+   <p>The <code>ML-DSA-44</code>, <code>ML-DSA-65</code>, and <code>ML-DSA-87</code> signature algorithm identifiers and their use with JSON Object Signing and Encryption (JOSE) are specified in <a data-link-type="biblio" href="#biblio-rfc9964" title="ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)">[RFC9964]</a>. These identifiers distinguish the three ML-DSA parameter sets. When one of these algorithms is used for a request token, EVT, or KB-JWT, implementations MUST use the JSON Web Key (JWK) representation and JSON Web Signature (JWS) generation and verification defined in <a data-link-type="biblio" href="#biblio-rfc9964" title="ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)">[RFC9964]</a>.</p>
+   <p>For these algorithms, public JWKs use the Algorithm Key Pair (<code>AKP</code>) key type defined in <a data-link-type="biblio" href="#biblio-rfc9964" title="ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)">[RFC9964]</a>. The <code>kty</code> member is <code>"AKP"</code>, the <code>alg</code> member identifies the ML-DSA parameter set, and the <code>pub</code> member contains the base64url-encoded public key. The JWS <code>alg</code> header parameter MUST match the JWK’s <code>alg</code> member. The <code>priv</code> member MUST NOT be included in a public JWK. This representation applies to both issuer public keys and the browser’s ephemeral public key carried in an EVT’s <code>cnf.jwk</code> claim.</p>
    <h2 class="heading settled" data-level="4" id="verifier-processing"><span class="secno">4. </span><span class="content">Verifier Processing Model</span><a class="self-link" href="#verifier-processing"></a></h2>
    <p>When a verifier receives a submitted form containing an email address <var>email</var> and a bound token <var>boundToken</var> (from the input field with <code>autocomplete="email-verification-token"</code>):</p>
    <ol>
     <li data-md>
-     <p>Perform the <a href="https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-token-verification">token verification</a> steps defined in <a data-link-type="biblio" href="#biblio-evp-protocol" title="Email Verification Protocol (EVP) Backend">[EVP-Protocol]</a> on <var>boundToken</var> for the verifier’s origin and the expected nonce.</p>
+     <p>Perform the <a href="https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-token-verification">token verification</a> steps defined in <a data-link-type="biblio" href="#biblio-evp-protocol" title="Email Verification Protocol (EVP) Backend">[EVP-Protocol]</a> on <var>boundToken</var> for the verifier’s origin and the expected nonce. For ML-DSA signatures, apply <a href="#mldsa-signature-algorithms">§ 3.5 ML-DSA Signature Algorithms</a>.</p>
     <li data-md>
      <p>If the verification fails, fail verification.</p>
     <li data-md>
@@ -1128,7 +1133,7 @@ Verifiers MUST verify:
     <li data-md>
      <p>The <code>nonce</code> matches the one they generated for the form presentation.</p>
     <li data-md>
-     <p>The <code>exp</code> claim has not expired.</p>
+     <p>The <code>exp</code> claim, if present, has not expired.</p>
    </ol>
    <p>This prevents an attacker from intercepting an EVT+KB and replaying it to another site or in a different context.</p>
    <h4 class="heading settled" data-level="5.2.2" id="dns-security"><span class="secno">5.2.2. </span><span class="content">DNS Security</span><a class="self-link" href="#dns-security"></a></h4>
@@ -1199,6 +1204,8 @@ Furthermore, the issuer MUST match the email domain (unless delegated explicitly
    <dd><a href="https://w3c-fedid.github.io/login-status/"><cite>Login Status API</cite></a>. Editor's Draft. URL: <a href="https://w3c-fedid.github.io/login-status/">https://w3c-fedid.github.io/login-status/</a>
    <dt id="biblio-rfc2119">[RFC2119]
    <dd>S. Bradner. <a href="https://datatracker.ietf.org/doc/html/rfc2119"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. March 1997. Best Current Practice. URL: <a href="https://datatracker.ietf.org/doc/html/rfc2119">https://datatracker.ietf.org/doc/html/rfc2119</a>
+   <dt id="biblio-rfc9964">[RFC9964]
+   <dd>M. Prorock; O. Steele. <a href="https://www.rfc-editor.org/rfc/rfc9964.html"><cite>ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)</cite></a>. RFC. URL: <a href="https://www.rfc-editor.org/rfc/rfc9964.html">https://www.rfc-editor.org/rfc/rfc9964.html</a>
   </dl>
   <h3 class="heading no-num no-ref settled" id="informative"><span class="content">Non-Normative References</span><a class="self-link" href="#informative"></a></h3>
   <dl>
