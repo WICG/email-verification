@@ -6,7 +6,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/cg-draft" rel="stylesheet">
   <meta content="Bikeshed version d113b2e81, updated Tue Jun 9 14:57:55 2026 -0700" name="generator">
   <link href="https://github.com/WICG/email-verification" rel="canonical">
-  <meta content="aafb5744f573c87957434fdf9ca47bbb634bd261" name="revision">
+  <meta content="6673d008564e063dce7bdcddce5edb0448227696" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -716,6 +716,49 @@ c-[il] { color: #000000 } /* Literal.Number.Integer.Long */
     c-[ss] { color: #664400 } /* Literal.String.Symbol */
 }
 </style>
+<style>/* Boilerplate: style-var-click-highlighting */
+/*
+Colors were chosen in Lab using https://nixsensor.com/free-color-converter/
+D50 2deg illuminant, L in [0,100], a and b in [-128, 128]
+0 = lab(85,0,85)
+1 = lab(85,80,30)
+2 = lab(85,-40,40)
+3 = lab(85,-50,0)
+4 = lab(85,5,15)
+5 = lab(85,-10,-50)
+6 = lab(85,35,-15)
+
+For darkmode:
+0 = oklab(50%   0%  108%)
+1 = oklab(50% -51%   51%)
+2 = oklab(50% -64%  -20%)
+3 = oklab(50%   6%   19%)
+4 = oklab(50% -12%  -64%)
+5 = oklab(50%  44%  -19%)
+6 = oklab(50% 102%   38%)
+*/
+
+[data-algorithm] var { cursor: pointer; }
+var[data-var-color] { background-color: var(--var-bg); box-shadow: 0 0 0 2px var(--var-bg); }
+
+var[data-var-color] { --var-bg: #F4D200; }
+var[data-var-color="1"] { --var-bg: #FF87A2; }
+var[data-var-color="2"] { --var-bg: #96E885; }
+var[data-var-color="3"] { --var-bg: #3EEED2; }
+var[data-var-color="4"] { --var-bg: #EACFB6; }
+var[data-var-color="5"] { --var-bg: #82DDFF; }
+var[data-var-color="6"] { --var-vg: #FFBCF2; }
+
+@media (prefers-color-scheme: dark) {
+	var[data-var-color] { --var-bg: #bc1a00; }
+	var[data-var-color="1"] { --var-bg: #007f00; }
+	var[data-var-color="2"] { --var-bg: #008698; }
+	var[data-var-color="3"] { --var-bg: #7f5b2b; }
+	var[data-var-color="4"] { --var-bg: #004df3; }
+	var[data-var-color="5"] { --var-bg: #a1248a; }
+	var[data-var-color="6"] { --var-vg: #ff0000; }
+}
+</style>
  <body class="h-entry">
   <div class="head">
    <h1 class="no-ref p-name" id="title">Email Verification API</h1>
@@ -939,6 +982,8 @@ Do you want to share a verified token for <code>user@email.example</code> with <
       <li data-md>
        <p>If <var>issuer</var> is null, terminate these steps.</p>
       <li data-md>
+       <p>If the result of performing <a data-link-type="dfn" href="#parse-issuer-signing-algorithms" id="ref-for-parse-issuer-signing-algorithms">parse issuer signing algorithms</a> on the issuer’s metadata is null, terminate these steps.</p>
+      <li data-md>
        <p>Let <var>accountMatch</var> be the result of performing <a data-link-type="dfn" href="#accounts-validation" id="ref-for-accounts-validation">Accounts Validation</a> on <var>email</var> with <var>issuer</var>.</p>
       <li data-md>
        <p>If <var>accountMatch</var> is false, terminate these steps.</p>
@@ -1021,11 +1066,34 @@ Do you want to share a verified token for <code>user@email.example</code> with <
      <p>Return false.</p>
    </ol>
    <h3 class="heading settled" data-level="3.4" id="algo-issuance"><span class="secno">3.4. </span><span class="content"><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="evt-issuance">EVT Issuance</dfn></span><a class="self-link" href="#algo-issuance"></a></h3>
+   <p>The issuer’s metadata MUST include a <code>signing_alg_values_supported</code> member whose value is a JSON array containing at least one non-empty string identifying a signature algorithm supported by the issuer. The user agent MUST NOT assume a default signing algorithm when this member is absent or unusable.</p>
+   <div class="algorithm" data-algorithm="parse issuer signing algorithms">
+    <p>To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="parse-issuer-signing-algorithms">parse issuer signing algorithms</dfn> given issuer metadata <var>metadata</var>:</p>
+    <ol>
+     <li data-md>
+      <p>If <var>metadata</var> does not contain a <code>signing_alg_values_supported</code> member whose value is a JSON array, return null.</p>
+     <li data-md>
+      <p>Let <var>algorithms</var> be a list containing each non-empty string in that array, preserving its value and order. Ignore non-string values and empty strings.</p>
+     <li data-md>
+      <p>If <var>algorithms</var> is empty, return null.</p>
+     <li data-md>
+      <p>Return <var>algorithms</var>.</p>
+    </ol>
+   </div>
+   <p class="note" role="note"><span class="marker">Note:</span> Missing metadata, a non-array value, <code>[]</code>, <code>[""]</code>, and arrays containing only non-string values fail parsing. Mixed arrays such as <code>["", 123, "ML-DSA-44"]</code> parse as <code>["ML-DSA-44"]</code>. Parsing does not require the user agent to support an advertised identifier; that is checked separately during issuance.</p>
    <p>For ML-DSA key material and signatures used in this algorithm, apply <a href="#mldsa-signature-algorithms">§ 3.5 ML-DSA Signature Algorithms</a>.</p>
    <p>Given an email address <var>email</var> and an issuer domain <var>issuer</var>, the user agent MUST perform the following steps to obtain an EVT:</p>
    <ol>
     <li data-md>
-     <p>Generate an ephemeral asymmetric key pair <var>keyPair</var> (using an algorithm supported by the issuer, as defined in the issuer’s metadata, defaulting to Ed25519 if not specified).</p>
+     <p>Let <var>advertisedAlgorithms</var> be the result of performing <a data-link-type="dfn" href="#parse-issuer-signing-algorithms" id="ref-for-parse-issuer-signing-algorithms①">parse issuer signing algorithms</a> on the issuer’s metadata.</p>
+    <li data-md>
+     <p>If <var>advertisedAlgorithms</var> is null, return null.</p>
+    <li data-md>
+     <p>Let <var>supportedAlgorithms</var> be a list containing each identifier in <var>advertisedAlgorithms</var> that identifies a signature algorithm supported by the user agent.</p>
+    <li data-md>
+     <p>If <var>supportedAlgorithms</var> is empty, return null.</p>
+    <li data-md>
+     <p>Generate an ephemeral asymmetric key pair <var>keyPair</var> using an algorithm from <var>supportedAlgorithms</var>.</p>
     <li data-md>
      <p>Construct a JSON Web Token <a data-link-type="biblio" href="#biblio-jwt" title="JSON Web Token (JWT)">[JWT]</a> <var>requestToken</var>:</p>
      <ol>
@@ -1192,6 +1260,7 @@ Furthermore, the issuer MUST match the email domain (unless delegated explicitly
    <li><a href="#email-verification-token">email-verification-token</a><span>, in § 2.1</span>
    <li><a href="#evt-issuance">EVT Issuance</a><span>, in § 3.4</span>
    <li><a href="#element-attrdef-input-nonce">nonce</a><span>, in § 2.2</span>
+   <li><a href="#parse-issuer-signing-algorithms">parse issuer signing algorithms</a><span>, in § 3.4</span>
   </ul>
   <h2 class="heading no-num no-ref settled" id="references"><span class="content">References</span><a class="self-link" href="#references"></a></h2>
   <h3 class="heading no-num no-ref settled" id="normative"><span class="content">Normative References</span><a class="self-link" href="#normative"></a></h3>
@@ -1422,6 +1491,7 @@ let dfnPanelData = {
 "element-attrdef-input-nonce": {"dfnID":"element-attrdef-input-nonce","dfnText":"nonce","external":false,"refSections":[],"url":"#element-attrdef-input-nonce"},
 "email-verification-token": {"dfnID":"email-verification-token","dfnText":"email-verification-token","external":false,"refSections":[],"url":"#email-verification-token"},
 "evt-issuance": {"dfnID":"evt-issuance","dfnText":"EVT Issuance","external":false,"refSections":[{"refs":[{"id":"ref-for-evt-issuance"}],"title":"3.1. Handling Autofill Selection"}],"url":"#evt-issuance"},
+"parse-issuer-signing-algorithms": {"dfnID":"parse-issuer-signing-algorithms","dfnText":"parse issuer signing algorithms","external":false,"refSections":[{"refs":[{"id":"ref-for-parse-issuer-signing-algorithms"}],"title":"3.1. Handling Autofill Selection"},{"refs":[{"id":"ref-for-parse-issuer-signing-algorithms\u2460"}],"title":"3.4. EVT Issuance"}],"url":"#parse-issuer-signing-algorithms"},
 };
 
 document.addEventListener("DOMContentLoaded", ()=>{
@@ -1812,6 +1882,7 @@ function genLinkingSyntaxes(dfn) {
 let refsData = {
 "#accounts-validation": {"displayText":"accounts validation","export":true,"for_":[],"level":"1","normative":true,"shortname":"evp","spec":"evp-1","status":"local","text":"accounts validation","type":"dfn","url":"#accounts-validation"},
 "#evt-issuance": {"displayText":"evt issuance","export":true,"for_":[],"level":"1","normative":true,"shortname":"evp","spec":"evp-1","status":"local","text":"evt issuance","type":"dfn","url":"#evt-issuance"},
+"#parse-issuer-signing-algorithms": {"displayText":"parse issuer signing algorithms","export":true,"for_":[],"level":"1","normative":true,"shortname":"evp","spec":"evp-1","status":"local","text":"parse issuer signing algorithms","type":"dfn","url":"#parse-issuer-signing-algorithms"},
 };
 
 function mkRefHint(link, ref) {
@@ -2013,5 +2084,92 @@ window.addEventListener("resize", () => {
     // Hide any open ref hint.
     hideAllRefHints();
 });
+}
+</script>
+<script>/* Boilerplate: script-var-click-highlighting */
+"use strict";
+{
+/*
+Color-choosing design:
+
+* Colors are ordered by goodness.
+* On clicking a var, give it the earliest color
+    with the lowest usage in the algorithm.
+* On re-clicking, re-use the var's most recent color
+    if that's not currently being used elsewhere.
+*/
+
+const COLOR_COUNT = 7;
+
+document.addEventListener("click", e=>{
+    if(e.target.nodeName == "VAR") {
+        highlightSameAlgoVars(e.target);
+    }
+});
+
+function highlightSameAlgoVars(v) {
+    // Find the algorithm container.
+    let algoContainer = findAlgoContainer(v);
+
+    // Not highlighting document-global vars,
+    // too likely to be unrelated.
+    if(algoContainer == null) return;
+
+    const varName = nameFromVar(v);
+    if(!v.hasAttribute("data-var-color")) {
+        const newColor = chooseHighlightColor(algoContainer, v);
+        for(const el of algoContainer.querySelectorAll("var")) {
+            if(nameFromVar(el) == varName) {
+                el.setAttribute("data-var-color", newColor);
+                el.setAttribute("data-var-last-color", newColor);
+            }
+        }
+    } else {
+        for(const el of algoContainer.querySelectorAll("var")) {
+            if(nameFromVar(el) == varName) {
+                el.removeAttribute("data-var-color");
+            }
+        }
+    }
+}
+function findAlgoContainer(el) {
+    while(el != document.body) {
+        if(el.hasAttribute("data-algorithm")) return el;
+        el = el.parentNode;
+    }
+    return null;
+}
+function nameFromVar(el) {
+    return el.textContent.replace(/(\s|\xa0)+/g, " ").trim();
+}
+function colorCountsFromContainer(container) {
+    const namesFromColor = Array.from({length:COLOR_COUNT}, x=>new Set());
+    for(let v of container.querySelectorAll("var[data-var-color]")) {
+        let color = +v.getAttribute("data-var-color");
+        namesFromColor[color].add(nameFromVar(v));
+    }
+
+    return namesFromColor.map(x=>x.size);
+}
+function leastUsedColor(colors) {
+    // Find the earliest color with the lowest count.
+    let minCount = Infinity;
+    let minColor = null;
+    for(var i = 0; i < colors.length; i++) {
+        if(colors[i] < minCount) {
+            minColor = i;
+            minCount = colors[i];
+        }
+    }
+    return minColor;
+}
+function chooseHighlightColor(container, v) {
+    const colorCounts = colorCountsFromContainer(container);
+    if(v.hasAttribute("data-var-last-color")) {
+        let color = +v.getAttribute("data-var-last-color");
+        if(colorCounts[color] == 0) return color;
+    }
+    return leastUsedColor(colorCounts);
+}
 }
 </script>
