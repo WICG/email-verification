@@ -247,6 +247,10 @@ Verifiers MUST verify:
 
 This prevents an attacker from intercepting an EVT+KB and replaying it to another site or in a different context.
 
+### PQC Deployment Considerations ### {#pqc-deployment-considerations}
+
+Note: ML-DSA public keys and signatures are larger than their classical counterparts, particularly for ML-DSA-87. Deployments should account for encoding overhead and the sizes of keys, signatures, and EVT+KB presentations when configuring server and intermediary limits.
+
 ### DNS Security ### {#dns-security}
 Issuer discovery relies on DNS TXT records. If DNS is compromised, an attacker could redirect discovery to a malicious issuer.
 To mitigate this, User Agents SHOULD use secure DNS (DNS-over-HTTPS or DNS-over-TLS) and check DNSSEC signatures if available.
