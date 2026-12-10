@@ -186,7 +186,9 @@ Once the issuer is discovered, the [issuer metadata](https://www.ietf.org/archiv
 https://{issuer}/.well-known/email-verification
 ```
 
-The issuer metadata contains a reference to the `issuance_endpoint` `signing_alg_values_supported` which is then used to create an issuance request.
+The issuer metadata provides the `issuance_endpoint` and a required `signing_alg_values_supported` array of signature algorithm identifiers. The browser selects an advertised algorithm that it supports to create the issuance request. If the array is missing or unusable, or contains no algorithm supported by the browser, verification stops without sending an issuance request; there is no implicit default algorithm.
+
+When parsing the array, the browser ignores empty strings and non-string values. For example, `["", 123, "ML-DSA-44"]` parses as `["ML-DSA-44"]`. If no non-empty strings remain (for example, `[]` or `[""]`), it rejects the metadata before prompting the user. An unknown algorithm identifier does not invalidate the metadata, but cannot be selected unless the browser supports it.
 
 The browser generates an ephemeral asymmetric key pair, and constructs a `request_token` which is a signed JWT containing the ephemeral public key (`jwk` in header) and the request details (`email`, `aud` (issuer), and `iat` in payload).
 

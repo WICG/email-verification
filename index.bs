@@ -127,17 +127,18 @@ When the user selects an email address |email| from the user agent's autofill su
 6.  In the background, perform the following steps:
     1.  Let |issuer| be the result of performing the [issuer discovery](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-issuer-discovery) steps defined in [[!EVP-Protocol]] on |email|.
     2.  If |issuer| is null, terminate these steps.
-    3.  Let |accountMatch| be the result of performing [=Accounts Validation=] on |email| with |issuer|.
-    4.  If |accountMatch| is false, terminate these steps.
-    5.  Show a user prompt asking for permission to verify the email address |email| with |issuer|.
-    6.  If the user denies permission, terminate these steps.
-    7.  Let |evtResult| be the result of performing [=EVT Issuance=] for |email| from |issuer|.
-    8.  If |evtResult| is null, terminate these steps.
-    9.  Let |evt| be |evtResult|[0].
-    10. Let |keyPair| be |evtResult|[1].
-    11. Let |kbEvt| be the result of performing the [key-binding creation](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation) steps defined in [[!EVP-Protocol]] on |evt| using the private key component of |keyPair|, with |nonce| and the origin of the document. For an ML-DSA signature, apply [[#mldsa-signature-algorithms]].
-    12. Let |state| be |form|'s EVP state.
-    13. If |state| is not null and |state|'s `email` is case-insensitively equal to |email|:
+    3.  If the result of performing [=parse issuer signing algorithms=] on the issuer's metadata is null, terminate these steps.
+    4.  Let |accountMatch| be the result of performing [=Accounts Validation=] on |email| with |issuer|.
+    5.  If |accountMatch| is false, terminate these steps.
+    6.  Show a user prompt asking for permission to verify the email address |email| with |issuer|.
+    7.  If the user denies permission, terminate these steps.
+    8.  Let |evtResult| be the result of performing [=EVT Issuance=] for |email| from |issuer|.
+    9.  If |evtResult| is null, terminate these steps.
+    10. Let |evt| be |evtResult|[0].
+    11. Let |keyPair| be |evtResult|[1].
+    12. Let |kbEvt| be the result of performing the [key-binding creation](https://www.ietf.org/archive/id/draft-hardt-email-verification-00.html#name-kb-creation) steps defined in [[!EVP-Protocol]] on |evt| using the private key component of |keyPair|, with |nonce| and the origin of the document. For an ML-DSA signature, apply [[#mldsa-signature-algorithms]].
+    13. Let |state| be |form|'s EVP state.
+    14. If |state| is not null and |state|'s `email` is case-insensitively equal to |email|:
         1.  Set |state|'s `token` to |kbEvt|.
 
 ## Form Submission Integration ## {#form-submission}
@@ -174,12 +175,31 @@ Given an email address |email| and an issuer domain |issuer|, the user agent MUS
 
 ## <dfn>EVT Issuance</dfn> ## {#algo-issuance}
 
+The issuer's metadata MUST include a `signing_alg_values_supported` member whose value is a JSON array containing at least one non-empty string identifying a signature algorithm supported by the issuer. The user agent MUST NOT assume a default signing algorithm when this member is absent or unusable.
+
+<div algorithm>
+
+To <dfn>parse issuer signing algorithms</dfn> given issuer metadata |metadata|:
+
+1.  If |metadata| does not contain a `signing_alg_values_supported` member whose value is a JSON array, return null.
+1.  Let |algorithms| be a list containing each non-empty string in that array, preserving its value and order. Ignore non-string values and empty strings.
+1.  If |algorithms| is empty, return null.
+1.  Return |algorithms|.
+
+</div>
+
+Note: Missing metadata, a non-array value, `[]`, `[""]`, and arrays containing only non-string values fail parsing. Mixed arrays such as `["", 123, "ML-DSA-44"]` parse as `["ML-DSA-44"]`. Parsing does not require the user agent to support an advertised identifier; that is checked separately during issuance.
+
 For ML-DSA key material and signatures used in this algorithm, apply [[#mldsa-signature-algorithms]].
 
 Given an email address |email| and an issuer domain |issuer|, the user agent MUST perform the following steps to obtain an EVT:
 
-1.  Generate an ephemeral asymmetric key pair |keyPair| (using an algorithm supported by the issuer, as defined in the issuer's metadata, defaulting to Ed25519 if not specified).
-2.  Construct a JSON Web Token [[JWT]] |requestToken|:
+1.  Let |advertisedAlgorithms| be the result of performing [=parse issuer signing algorithms=] on the issuer's metadata.
+2.  If |advertisedAlgorithms| is null, return null.
+3.  Let |supportedAlgorithms| be a list containing each identifier in |advertisedAlgorithms| that identifies a signature algorithm supported by the user agent.
+4.  If |supportedAlgorithms| is empty, return null.
+5.  Generate an ephemeral asymmetric key pair |keyPair| using an algorithm from |supportedAlgorithms|.
+6.  Construct a JSON Web Token [[JWT]] |requestToken|:
     1.  The header MUST contain:
         *   `alg`: The signing algorithm (matching |keyPair|'s algorithm).
         *   `jwk`: The public key component of |keyPair|.
@@ -188,24 +208,24 @@ Given an email address |email| and an issuer domain |issuer|, the user agent MUS
         *   `iat`: The current time.
         *   `email`: The |email| address.
     3.  Sign |requestToken| using the private key component of |keyPair|.
-3.  Let |issuanceUrl| be the issuer's token issuance endpoint (obtained from the issuer's metadata).
-4.  Construct an HTTP POST request |request| to |issuanceUrl|:
+7.  Let |issuanceUrl| be the issuer's token issuance endpoint (obtained from the issuer's metadata).
+8.  Construct an HTTP POST request |request| to |issuanceUrl|:
     1.  Set the `Content-Type` header to `application/x-www-form-urlencoded`.
     2.  Set the `Sec-Fetch-Dest` header to `email-verification`.
     3.  Include first-party cookies for |issuer|.
     4.  Set the request body to the URL-encoded representation of:
         `request_token` = |requestToken| (serialized as a string).
-5.  Send |request| and wait for the response |callResponse|.
-6.  If |callResponse|'s status code is not 200 OK or its `Content-Type` is not `application/json`, return null.
-7.  Parse |callResponse|'s body as JSON and let |json| be the result.
-8.  If |json| does not contain `issuance_token`, return null.
-9.  Let |evt| be |json|'s `issuance_token`.
-10. Verify |evt|:
+9.  Send |request| and wait for the response |callResponse|.
+10. If |callResponse|'s status code is not 200 OK or its `Content-Type` is not `application/json`, return null.
+11. Parse |callResponse|'s body as JSON and let |json| be the result.
+12. If |json| does not contain `issuance_token`, return null.
+13. Let |evt| be |json|'s `issuance_token`.
+14. Verify |evt|:
     1.  Verify |evt| is a valid SD-JWT [[SD-JWT]] signed by the issuer.
     2.  Verify the `cnf` claim in |evt| contains a public key that matches the public key of |keyPair|.
     3.  Verify the `email` claim in |evt| matches |email|.
-11. If verification fails, return null.
-12. Return a tuple containing (|evt|, |keyPair|).
+15. If verification fails, return null.
+16. Return a tuple containing (|evt|, |keyPair|).
 
 ## ML-DSA Signature Algorithms ## {#mldsa-signature-algorithms}
 
