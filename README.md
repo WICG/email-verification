@@ -552,3 +552,7 @@ Asides from that, here are a few considerations we are working through:
 - Client-side injection?  
   - Should we protect `nonce` and “value” from script? [https://bsky.app/profile/sgo.to/post/3mlbpzl3abc2y](https://bsky.app/profile/sgo.to/post/3mlbpzl3abc2y) 
 
+## Post-quantum deployment considerations
+
+ML-DSA keys and signatures increase the size of issuance messages and EVT+KB presentations. Deployments should account for encoding overhead when configuring server and intermediary limits; see [PQC deployment considerations](https://wicg.github.io/email-verification/#pqc-deployment-considerations).
+

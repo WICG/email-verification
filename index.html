@@ -6,7 +6,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/cg-draft" rel="stylesheet">
   <meta content="Bikeshed version d113b2e81, updated Tue Jun 9 14:57:55 2026 -0700" name="generator">
   <link href="https://github.com/WICG/email-verification" rel="canonical">
-  <meta content="aafb5744f573c87957434fdf9ca47bbb634bd261" name="revision">
+  <meta content="ad67272262b4eef789c3282c1a3460e29f28d2ee" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -806,7 +806,8 @@ A human-readable <a href="http://www.w3.org/community/about/agreements/cla-deed/
        <a href="#security-considerations"><span class="secno">5.2</span> <span class="content">Security</span></a>
        <ol class="toc">
         <li><a href="#replay-attacks"><span class="secno">5.2.1</span> <span class="content">Replay Attacks</span></a>
-        <li><a href="#dns-security"><span class="secno">5.2.2</span> <span class="content">DNS Security</span></a>
+        <li><a href="#pqc-deployment-considerations"><span class="secno">5.2.2</span> <span class="content">PQC Deployment Considerations</span></a>
+        <li><a href="#dns-security"><span class="secno">5.2.3</span> <span class="content">DNS Security</span></a>
        </ol>
      </ol>
     <li>
@@ -1136,7 +1137,9 @@ Verifiers MUST verify:
      <p>The <code>exp</code> claim, if present, has not expired.</p>
    </ol>
    <p>This prevents an attacker from intercepting an EVT+KB and replaying it to another site or in a different context.</p>
-   <h4 class="heading settled" data-level="5.2.2" id="dns-security"><span class="secno">5.2.2. </span><span class="content">DNS Security</span><a class="self-link" href="#dns-security"></a></h4>
+   <h4 class="heading settled" data-level="5.2.2" id="pqc-deployment-considerations"><span class="secno">5.2.2. </span><span class="content">PQC Deployment Considerations</span><a class="self-link" href="#pqc-deployment-considerations"></a></h4>
+   <p class="note" role="note"><span class="marker">Note:</span> ML-DSA public keys and signatures are larger than their classical counterparts, particularly for ML-DSA-87. Deployments should account for encoding overhead and the sizes of keys, signatures, and EVT+KB presentations when configuring server and intermediary limits.</p>
+   <h4 class="heading settled" data-level="5.2.3" id="dns-security"><span class="secno">5.2.3. </span><span class="content">DNS Security</span><a class="self-link" href="#dns-security"></a></h4>
    
 Issuer discovery relies on DNS TXT records. If DNS is compromised, an attacker could redirect discovery to a malicious issuer.
 To mitigate this, User Agents SHOULD use secure DNS (DNS-over-HTTPS or DNS-over-TLS) and check DNSSEC signatures if available.
